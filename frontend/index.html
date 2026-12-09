@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fábrica de Encargos — Tu promoción lista para compartir</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <h1>Fábrica de Encargos</h1>
+  <p class="tagline">Tu promoción lista para compartir. Pagas por CoDi y recibes el cartel terminado.</p>
+  <p class="demo-badge">DEMO · Hackatón México 2026 · Datos ficticios · Tope de <span id="cap-dia">10</span> pósteres al día</p>
+</header>
+
+<main>
+  <ol class="steps" id="steps">
+    <li data-step="1" class="active">1 · Encargo</li>
+    <li data-step="2">2 · Revisión</li>
+    <li data-step="3">3 · Pago</li>
+    <li data-step="4">4 · Póster</li>
+  </ol>
+
+  <!-- PASO 1: encargo -->
+  <section id="paso-1" class="panel">
+    <h2>Arma tu encargo</h2>
+    <form id="form-encargo">
+      <label>Ocasión
+        <select id="f-ocasion">
+          <option value="negocio">Negocio</option>
+          <option value="evento">Evento</option>
+        </select>
+      </label>
+      <label>Texto del encargo (tema del arte)
+        <textarea id="f-texto" rows="2">Taquería El Faro — 2x1 en tacos al pastor todos los sábados</textarea>
+      </label>
+      <fieldset>
+        <legend>Estilo</legend>
+        <label class="style-card"><input type="radio" name="estilo" value="moderno" checked> <b>Moderno</b><span>Ilustración plana, limpio y directo</span></label>
+        <label class="style-card"><input type="radio" name="estilo" value="clasico"> <b>Clásico</b><span>Editorial, sobrio y elegante</span></label>
+        <label class="style-card"><input type="radio" name="estilo" value="festivo"> <b>Festivo</b><span>Cálido, alegre y con energía</span></label>
+      </fieldset>
+      <label>Oferta (va escrita en el póster)
+        <input id="f-oferta" type="text" value="2x1 en tacos al pastor">
+      </label>
+      <div class="row">
+        <label>Precio (MXN)
+          <input id="f-precio" type="number" min="1" step="1" value="30">
+        </label>
+        <label>Fecha
+          <input id="f-fecha" type="text" value="Sábado 12 de diciembre">
+        </label>
+      </div>
+      <label>Contacto (va escrito en el póster)
+        <input id="f-contacto" type="text" value="WhatsApp 618 000 0000">
+      </label>
+      <p class="note">El arte se genera con IA al confirmar el pago. El texto comercial (oferta, precio, fecha, contacto) se compone aparte, nunca dentro de la imagen generada.</p>
+      <button type="submit" class="btn">Revisar mi encargo →</button>
+    </form>
+  </section>
+
+  <!-- PASO 2: revisión -->
+  <section id="paso-2" class="panel hidden">
+    <h2>Revisa tu póster</h2>
+    <div id="resumen" class="resumen"></div>
+    <p class="note">Esto es exactamente lo que llevará el póster. El arte se genera después del pago; si un dato está mal, corrígelo ahora: después no se puede cambiar sin un nuevo encargo.</p>
+    <div class="row-btns">
+      <button id="btn-volver" class="btn ghost">← Corregir</button>
+      <button id="btn-pagar" class="btn">Generar QR y pagar · $30 MXN</button>
+    </div>
+    <p id="error-pedido" class="error hidden"></p>
+  </section>
+
+  <!-- PASO 3: pago -->
+  <section id="paso-3" class="panel hidden">
+    <h2>Paga con CoDi</h2>
+    <div id="qr-box" class="qr-box">
+      <img id="qr-img" alt="QR CoDi para pagar el encargo">
+      <p>Escanea con tu app bancaria. Referencia: <b id="qr-numref"></b></p>
+      <p>El QR vence en <b id="qr-countdown">10:00</b></p>
+    </div>
+    <p id="estado-pago" class="status">Esperando tu pago…</p>
+    <p id="incidencia" class="incident hidden"></p>
+    <button id="btn-nuevo-qr" class="btn ghost hidden">Generar un QR nuevo</button>
+  </section>
+
+  <!-- PASO 4: póster -->
+  <section id="paso-4" class="panel hidden">
+    <h2>Tu póster</h2>
+    <p id="estado-gen" class="status">Pago confirmado — generando tu póster…</p>
+    <div id="poster-box" class="hidden">
+      <img id="poster-img" alt="Póster generado">
+      <div class="row-btns">
+        <a id="btn-descargar" class="btn" download>Descargar PNG</a>
+        <button id="btn-otro" class="btn ghost">Hacer otro encargo</button>
+      </div>
+      <p id="poster-meta" class="note"></p>
+    </div>
+    <div id="error-gen" class="hidden">
+      <p id="error-gen-text" class="error"></p>
+      <p id="resolution-text" class="note"></p>
+      <button id="btn-reintentar" class="btn">Reintentar la generación</button>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p><b>¿Pagaste y no recibiste tu póster?</b> Tu pago queda reconocido y el sistema reintenta solo. Si el problema persiste, escribe a contacto@nuevesiete.com con tu número de referencia y te respondemos en 24 h. Si el encargo no puede entregarse, la devolución se hace desde el banco del comercio (Pey no revierte pagos liquidados).</p>
+  <p class="fine">Demo del Hackatón México 2026. Precio propuesto $30 MXN por póster. Un QR por pedido; un pago con monto distinto se registra como incidencia y no genera el póster.</p>
+</footer>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

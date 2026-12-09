@@ -1,0 +1,7 @@
+# Fábrica de Encargos — nunca subir secretos ni datos locales al repo.
+# Creado 6 dic 2026 (hallazgo C8 de la revisión Cloudflare).
+.env
+*.db
+__pycache__/
+.venv/
+*.log
