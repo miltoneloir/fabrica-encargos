@@ -53,14 +53,19 @@ POSTER_W, POSTER_H = 1080, 1350
 ART_H = 880  # banda superior de arte; el resto es la capa comercial
 
 _FONT_DIR = "/usr/share/fonts/truetype/dejavu"
+_BUNDLED_FONT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts")
 
 
 def _font(name: str, size: int) -> ImageFont.FreeTypeFont:
-    path = os.path.join(_FONT_DIR, name)
-    try:
-        return ImageFont.truetype(path, size)
-    except OSError:
-        return ImageFont.load_default()
+    # Las fuentes van INCLUIDAS en el repo (fonts/ junto a este archivo):
+    # el contenedor de Railway no trae DejaVu del sistema y load_default()
+    # ignoraba el tamaño, dejando el panel comercial diminuto (visto en el
+    # póster de prueba del 8 dic). Primero las del repo, luego las del sistema.
+    for base in (_BUNDLED_FONT_DIR, _FONT_DIR):
+        path = os.path.join(base, name)
+        if os.path.exists(path):
+            return ImageFont.truetype(path, size)
+    return ImageFont.load_default()
 
 
 class ImageGenError(Exception):
@@ -211,7 +216,11 @@ def compose_poster(
         draw.text((x, y), line, font=f_offer, fill=ink)
         y += 70
     y += 18
-    price_text = f"${price_mxn:,.0f} MXN".replace(",", ",")
+    # Precios de prueba menores a $1 se muestran con centavos (antes salían $0).
+    if price_mxn >= 1:
+        price_text = f"${price_mxn:,.0f} MXN"
+    else:
+        price_text = f"${price_mxn:,.2f} MXN"
     draw.text((x, y), price_text, font=f_price, fill=accent)
     y += 118
     for label, value in (("Fecha:", date_text), ("Contacto:", contact)):

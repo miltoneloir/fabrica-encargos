@@ -20,6 +20,14 @@ cp .env.example .env   # pega PEY_API_KEY (1Password: «Pey — Fábrica de Enca
 uvicorn main:app --reload --port 8000
 ```
 
+## Fuentes del póster
+
+El compositor busca DejaVu primero en `backend/fonts/`, luego en el sistema.
+Si no hay ninguna, el texto sale diminuto. Los `.ttf` no van al repo como
+binarios: desde un clon limpio, corre `bash backend/fonts/download-fonts.sh`
+(los baja del release oficial de DejaVu 2.37). En Railway ya van incluidos
+con el despliegue. Detalle en `backend/fonts/README.md`.
+
 ## Probar el flujo completo con $0.01 (cuenta de pruebas de Pey)
 
 1. **Pedido de prueba** (importe esperado $0.01, no $30):
