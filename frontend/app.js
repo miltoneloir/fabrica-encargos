@@ -1,6 +1,10 @@
 /* Fábrica de Encargos — demo pública. Flujo: encargo → revisión → QR CoDi →
    pago (webhook) → generando → listo (PNG) · con estados de incidencia. */
 const API = (window.FABRICA_API_URL || "").replace(/\/$/, "");
+// Tarifa del servicio que muestra el botón. La autoridad es el servidor
+// (SERVICE_FEE_MXN en main.py, $30); si difieren, manda el servidor y el
+// QR se genera por la tarifa del servidor, no por este valor.
+const SERVICE_FEE = 30;
 const $ = (id) => document.getElementById(id);
 let orderId = null, pollTimer = null, qrTimer = null, qrLeft = 0;
 
@@ -43,9 +47,10 @@ $("form-encargo").addEventListener("submit", (e) => {
     `<p><b>Oferta:</b> ${d.offer}</p>` +
     `<p><b>Fecha:</b> ${d.date}</p>` +
     `<p><b>Contacto:</b> ${d.contact}</p>` +
-    `<p class="precio">$${d.price} MXN</p>` +
+    `<p class="precio">Precio de tu promoción (va en el póster): $${d.price} MXN</p>` +
+    `<p><b>Servicio Fábrica de Encargos (lo que pagas hoy):</b> $${SERVICE_FEE} MXN</p>` +
     `<p><b>Tema del arte:</b> ${d.text}</p>`;
-  $("btn-pagar").textContent = `Generar QR y pagar · $${d.price} MXN`;
+  $("btn-pagar").textContent = `Generar QR y pagar · $${SERVICE_FEE} MXN`;
   setStep(2);
 });
 
@@ -60,7 +65,8 @@ $("btn-pagar").addEventListener("click", async () => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        amount: d.price,
+        // Sin amount a propósito: el servidor fija la tarifa ($30). El precio
+        // de la promoción viaja en metadata.price y solo va impreso en el póster.
         concept: `Fábrica de Encargos — ${d.offer}`.slice(0, 40),
         metadata: d,
       }),

@@ -52,6 +52,11 @@ QR_EXPIRATION_SECONDS = int(os.environ.get("QR_EXPIRATION_SECONDS", "600"))
 DATABASE_PATH = os.environ.get("DATABASE_PATH", "fabrica.db")
 OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "")  # llave de OpenAI (cuenta de Milton Eloir); nunca en código
 MAX_POSTERS_PER_DAY = int(os.environ.get("MAX_POSTERS_PER_DAY", "10"))  # tope de uso/costo de la demo pública
+# Tarifa del servicio, fija en el servidor (9 dic 2026): el precio del
+# formulario es el precio de la PROMOCIÓN (va en el póster, en metadata.price),
+# nunca el monto a cobrar. Antes app.js mandaba ese precio como amount y el
+# servidor lo aceptaba tal cual: con $80 en la promoción cobraba $80.
+SERVICE_FEE_MXN = float(os.environ.get("SERVICE_FEE_MXN", "30"))
 POSTERS_DIR = os.environ.get("POSTERS_DIR", "posters")
 GENERATION_MAX_ATTEMPTS = 3  # reintento acotado (riesgo central «pagó y no recibió»)
 PEY_API_BASE = "https://api.pey.mx"
@@ -220,7 +225,10 @@ def _check_rate_limit(key: str, request: Request, limit: int, window_s: int) -> 
 
 # ---------------------------------------------------------------- pedidos / QR
 class OrderIn(BaseModel):
-    amount: float
+    # amount se acepta por compatibilidad pero se IGNORA: el cobro siempre es
+    # SERVICE_FEE_MXN, fijado en el servidor. El precio de la promoción viaja
+    # en metadata.price y solo se imprime en el póster.
+    amount: float | None = None
     concept: str = ""
     metadata: dict | None = None
 
@@ -253,8 +261,7 @@ def _daily_usage_count(conn: sqlite3.Connection) -> int:
 @app.post("/orders")
 def create_order(body: OrderIn, request: Request):
     _check_rate_limit("orders", request, *RATE_LIMIT_ORDERS)
-    if body.amount < 0:
-        raise HTTPException(400, "amount debe ser >= 0")
+    fee = SERVICE_FEE_MXN  # tarifa del servicio; nunca el monto del cliente
     with closing(db()) as conn:
         if _daily_usage_count(conn) >= MAX_POSTERS_PER_DAY:
             raise HTTPException(
@@ -267,10 +274,10 @@ def create_order(body: OrderIn, request: Request):
         conn.execute(
             "INSERT INTO orders (id, num_ref, amount, concept, metadata, created_at)"
             " VALUES (?, ?, ?, ?, ?, ?)",
-            (order_id, num_ref, body.amount, body.concept,
+            (order_id, num_ref, fee, body.concept,
              json.dumps(body.metadata or {}), now_iso()),
         )
-    return {"id": order_id, "num_ref": num_ref, "amount": body.amount, "status": "pendiente_pago"}
+    return {"id": order_id, "num_ref": num_ref, "amount": fee, "status": "pendiente_pago"}
 
 
 @app.post("/orders/{order_id}/qr")
@@ -498,6 +505,13 @@ def run_generation(order_id: str) -> None:
     offer = str(meta.get("offer") or text)
     date_text = str(meta.get("date") or "")
     contact = str(meta.get("contact") or "")
+    # Precio de la PROMOCIÓN para el póster: metadata.price. El monto del
+    # pedido (order.amount) es la tarifa del servicio ($30) y NO va en el
+    # cartel. Fallback a order.amount solo para pedidos viejos sin price.
+    try:
+        promo_price = float(meta.get("price"))
+    except (TypeError, ValueError):
+        promo_price = float(order["amount"])
 
     _set_order_status(order_id, "generando")
     with closing(db()) as conn, conn:
@@ -530,7 +544,7 @@ def run_generation(order_id: str) -> None:
                     )
             art_png, poster_png, usage, cost_usd, latency = generate_poster(
                 OPENAI_API_KEY, occasion, text, style, offer,
-                float(order["amount"]), date_text, contact,
+                promo_price, date_text, contact,
             )
             with open(art_path, "wb") as f:
                 f.write(art_png)
