@@ -28,14 +28,26 @@ binarios: desde un clon limpio, corre `bash backend/fonts/download-fonts.sh`
 (los baja del release oficial de DejaVu 2.37). En Railway ya van incluidos
 con el despliegue. Detalle en `backend/fonts/README.md`.
 
-## Probar el flujo completo con $0.01 (cuenta de pruebas de Pey)
+## Probar el flujo completo (cuenta de pruebas de Pey)
 
-1. **Pedido de prueba** (importe esperado $0.01, no $30):
+⚠️ **El cobro es fijo: $30 MXN por póster, fijado en el servidor**
+(`SERVICE_FEE_MXN = 30` en `main.py`). El importe que mande el cliente se
+ignora; el precio de la promoción (p. ej. $80) viaja en `metadata.price` y
+solo se imprime en el póster, nunca se cobra. La guía anterior de probar con
+$0.01 quedó obsoleta el 11 dic 2026: enviar `{"amount": 0.01}` ya **no**
+genera un QR de un centavo, genera el cobro normal de $30. La prueba de
+punta a punta con pago real de $0.01 del 8 dic 2026 fue anterior a este
+arreglo. Para probar sin pagar, usa la simulación de webhook
+(`tests/sim_webhook.py`); para probar con pago real, el importe es $30.
+
+1. **Pedido de prueba** (cobro esperado $30; promoción de $80 solo impresa):
 
    ```bash
    curl -s -X POST localhost:8000/orders -H 'Content-Type: application/json' \
-     -d '{"amount": 0.01, "concept": "Prueba Fábrica"}'
+     -d '{"concept": "Prueba Fábrica", "metadata": {"price": 80}}'
    ```
+
+   La respuesta debe mostrar `amount: 30.0` aunque el cliente mande otro importe.
 
 2. **QR del pedido**: `curl -s -X POST localhost:8000/orders/<id>/qr`
    La respuesta trae `qr_image` (PNG base64, listo para `<img src="data:image/png;base64,…">`)
@@ -47,8 +59,8 @@ con el despliegue. Detalle en `backend/fonts/README.md`.
    Registra la URL del webhook en **portal.pey.mx → Desarrollador** y pega el secreto
    (`whsec_…`) en `PEY_WEBHOOK_SECRET`. Sin secreto, todos los webhooks se rechazan (401).
 
-4. **Pagar $0.01** desde tu app bancaria escaneando el QR (cuenta de pruebas de Pey:
-   CLABE `012180015826225713` — los pagos ahí **no se devuelven**, por eso $0.01).
+4. **Pagar $30** desde tu app bancaria escaneando el QR (cuenta de pruebas de Pey:
+   CLABE `012180015826225713` — los pagos ahí **no se devuelven**).
 
 5. **Verificar**: `curl -s localhost:8000/orders/<id>`
    Debe mostrar `status: "pagado"`, el pago en `payments` y sin incidencias.
@@ -87,25 +99,22 @@ con el despliegue. Detalle en `backend/fonts/README.md`.
 - **Pruebas locales:** `tests/sim_webhook.py` simula un webhook firmado (PN) contra
   una BD de test. Requiere `PEY_WEBHOOK_SECRET` de prueba en el entorno del servidor.
 
-## Llave de OpenAI — PENDIENTE de Milton Eloir
+## Llave de OpenAI
 
-No hay llave de OpenAI en el proyecto (ni en `.env`, ni en entorno, ni conector).
-Sin ella la generación falla con estado visible y el póster no se produce.
-Para activarla, él pone `OPENAI_API_KEY` en Railway (variable de entorno) o en
-el `.env` local; nunca en el código ni en chat. Con la llave, la prueba es UNA
-llamada pequeña y se mide latencia + costo real por póster.
+`OPENAI_API_KEY` vive como variable de entorno en Railway (nunca en el código
+ni en el repo). Costo medido por póster: $0.0344 USD; generación en ~18.5 s
+en la prueba real del 8 dic 2026.
 
 ## Despliegue
 
-- **Backend → Railway:** servicio desde `build/backend/` (`Procfile` incluido).
-  Volumen montado y `DATABASE_PATH=/data/fabrica.db`, `POSTERS_DIR=/data/posters`.
-  Variables: `PEY_API_KEY`, `PEY_WEBHOOK_SECRET`, `OPENAI_API_KEY`,
-  (después) `PEY_BANK_ACCOUNT_ID`, `PEY_API_KEY_ID`.
-  Webhook en el portal: `https://<tu-servicio>.up.railway.app/webhook/pey`.
-  ⚠️ Sin desplegar aún: no hay CLI de Railway en la VM y el despliegue usa su cuenta.
-- **Frontend → Cloudflare Pages:** proyecto estático desde `build/frontend/`,
-  con `config.js` apuntando al backend de Railway.
-  ⚠️ Sin desplegar aún: Cloudflare no está conectado en la VM; pide su login.
-- **Pendientes solo de él:** `PEY_API_KEY_ID` y `PEY_BANK_ACCOUNT_ID` (portal),
-  secreto del webhook (al registrar la URL), pago real de $0.01, URL pública
-  del webhook, respuesta de legal@pey.mx, llave de OpenAI.
+- **Backend + frontend → Railway (desplegado):** servicio desde `build/backend/`
+  (`Procfile` incluido), demo pública en
+  https://fabrica-encargos-production.up.railway.app/ — el backend sirve el
+  frontend en el mismo origen. Volumen montado y
+  `DATABASE_PATH=/data/fabrica.db`, `POSTERS_DIR=/data/posters`.
+  Variables: `PEY_API_KEY`, `PEY_WEBHOOK_SECRET`, `OPENAI_API_KEY`.
+  Webhook registrado en el portal:
+  `https://fabrica-encargos-production.up.railway.app/webhook/pey`.
+- Verificado en vivo el 11 dic 2026 sin pagar: pedido con promoción de $80
+  (e importe de cliente $80) → el servidor guardó `amount: 30.0` y el QR se
+  generó por $30.
